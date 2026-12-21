@@ -17,6 +17,7 @@ import logging
 import random
 import re
 import socket
+import sys
 import time
 from dataclasses import dataclass, field
 from typing import Any, Callable
@@ -46,7 +47,6 @@ USER_AGENTS = [
 
 STEALTH_INIT_SCRIPT = """
 Object.defineProperty(navigator, 'webdriver', { get: () => undefined });
-Object.defineProperty(navigator, 'platform', { get: () => 'Win32' });
 Object.defineProperty(navigator, 'languages', { get: () => ['pt-BR', 'pt', 'en-US', 'en'] });
 Object.defineProperty(navigator, 'plugins', { get: () => [1, 2, 3, 4, 5] });
 window.chrome = { runtime: {} };
@@ -536,9 +536,14 @@ def baixar_fotos_anuncio(urls: list[str]) -> list[tuple[bytes, str]]:
 
 
 def _criar_contexto_navegador(browser: Browser) -> tuple[BrowserContext, Page]:
-    """Cria um contexto limpo com User-Agent realista e script anti-detecção."""
+    """Cria um contexto limpo com User-Agent alinhado ao SO/versão real do Chromium."""
+    ver_major = (browser.version.split(".")[0] if browser.version else "134").strip() or "134"
+    if sys.platform.startswith("win"):
+        ua = f"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/{ver_major}.0.0.0 Safari/537.36"
+    else:
+        ua = f"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/{ver_major}.0.0.0 Safari/537.36"
     context = browser.new_context(
-        user_agent=random.choice(USER_AGENTS),
+        user_agent=ua,
         locale="pt-BR",
         timezone_id="America/Sao_Paulo",
         viewport={"width": 1366, "height": 768},
@@ -677,8 +682,9 @@ def coletar_anuncios_ineditos(
                 )
                 for tentativa_busca in (1, 2):
                     try:
-                        page.goto(search_url, wait_until="domcontentloaded", timeout=TIMEOUT_PAGINA_MS)
-                        page.wait_for_timeout(random.randint(1000, 1800))
+                        resp_vitrine = page.goto(search_url, wait_until="domcontentloaded", timeout=TIMEOUT_PAGINA_MS)
+                        status_vitrine = resp_vitrine.status if resp_vitrine else 0
+                        page.wait_for_timeout(random.randint(1500, 2500))
 
                         # Se a OLX redirecionou a rota e removeu sf=1, reaplica sf=1 na URL final
                         if "sf=1" not in page.url:
@@ -688,13 +694,40 @@ def coletar_anuncios_ineditos(
                                 preco_max=preco_max_busca,
                             )
                             logger.info("   -> Reaplicando ordenação 'Mais recentes' pós-redirect: %s", url_corrigida)
-                            page.goto(url_corrigida, wait_until="domcontentloaded", timeout=TIMEOUT_PAGINA_MS)
-                            page.wait_for_timeout(random.randint(1000, 1800))
+                            resp_vitrine = page.goto(url_corrigida, wait_until="domcontentloaded", timeout=TIMEOUT_PAGINA_MS)
+                            status_vitrine = resp_vitrine.status if resp_vitrine else status_vitrine
+                            page.wait_for_timeout(random.randint(1500, 2500))
 
                         payload = _extrair_json_hidratacao(page)
                         itens_brutos = _extrair_listagem_de_json(payload) if payload else []
                         if not itens_brutos:
                             itens_brutos = _extrair_listagem_do_dom(page)
+
+                        if not itens_brutos:
+                            titulo_pag = ""
+                            try:
+                                titulo_pag = page.title()[:80]
+                            except Exception:
+                                pass
+                            if tentativa_busca == 1:
+                                logger.warning(
+                                    "   ⚠️ Vitrine retornou 0 itens (HTTP %s | título='%s'); renovando sessão e tentando novamente...",
+                                    status_vitrine,
+                                    titulo_pag,
+                                )
+                                try:
+                                    context.close()
+                                except Exception:
+                                    pass
+                                time.sleep(random.uniform(3.0, 5.0))
+                                context, page = _criar_contexto_navegador(browser)
+                                continue
+                            else:
+                                logger.warning(
+                                    "   ⚠️ Vitrine vazia após 2ª tentativa (HTTP %s | título='%s').",
+                                    status_vitrine,
+                                    titulo_pag,
+                                )
 
                         # Limita aos N anúncios mais recentes da página
                         itens_recentes = itens_brutos[:limite_anuncios_busca]

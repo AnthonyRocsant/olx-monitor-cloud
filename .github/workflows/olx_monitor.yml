@@ -74,12 +74,14 @@ jobs:
 
       - name: Executar varredura OLX
         run: |
-          if [ ! -f historico_anuncios.db ] && [ "${{ inputs.testar_abertura_anuncio }}" != "true" ]; then
-            echo "Banco inicial vazio no cache — executando warm-up inicial para evitar alertas duplicados antigos..."
+          QTD_DB=$(python -c "import sqlite3, pathlib; p=pathlib.Path('historico_anuncios.db'); print(sqlite3.connect(p).execute('SELECT COUNT(*) FROM anuncios').fetchone()[0] if p.exists() else 0)" 2>/dev/null || echo 0)
+          echo "Anúncios já registrados no banco em cache: $QTD_DB"
+          if [ "$QTD_DB" = "0" ] && [ "${{ inputs.testar_abertura_anuncio }}" != "true" ]; then
+            echo "Banco inicial vazio — executando warm-up inicial para evitar alertas duplicados antigos..."
             python main.py --warmup
-          elif [ ! -f historico_anuncios.db ] && [ "${{ inputs.testar_abertura_anuncio }}" = "true" ]; then
-            echo "Teste completo de nuvem: abrindo até 2 anúncios reais + warm-up do restante..."
-            python -c "import sys, config, scraper, main; config.MAX_ANUNCIOS_POR_BUSCA=1; scraper.MAX_ANUNCIOS_POR_BUSCA=1; config.MAX_DETALHES_POR_CICLO=2; main.MAX_DETALHES_POR_CICLO=2; sys.argv=['main.py','--once']; main.main()"
+          elif [ "${{ inputs.testar_abertura_anuncio }}" = "true" ]; then
+            echo "Teste completo de nuvem: abrindo até 2 anúncios reais + IA e aquecendo o restante..."
+            python -c "import sys, config, scraper, main; config.MAX_ANUNCIOS_POR_BUSCA=2; scraper.MAX_ANUNCIOS_POR_BUSCA=2; config.MAX_DETALHES_POR_CICLO=2; main.MAX_DETALHES_POR_CICLO=2; sys.argv=['main.py','--once']; main.main()"
             python main.py --warmup
           else
             python main.py --once
