@@ -23,6 +23,7 @@ from analyzer import GeminiAnalyzer
 from config import (
     ANALISAR_FOTOS_IA,
     BASE_DIR,
+    ENVIAR_ALERTA_EMAIL,
     EXIGIR_OLX_PAY_PARA_ALERTA,
     GEMINI_MODEL,
     HEADLESS,
@@ -165,10 +166,11 @@ def executar_ciclo(
                     and not eh_retirada_permitida(ad.localizacao, ad.url)
                 ):
                     logger.info(
-                        "   🚚 Sem OLX Pay/Entrega habilitado — e-mail ignorado (salvo no painel)."
+                        "   🚚 Sem OLX Pay/Entrega habilitado — alerta ignorado (salvo no painel)."
                     )
                 else:
-                    enviar_alerta_gmail(ad, analise)
+                    if ENVIAR_ALERTA_EMAIL:
+                        enviar_alerta_gmail(ad, analise)
                     if credenciais_telegram_configuradas():
                         enviar_alerta_telegram(ad, analise)
             else:
@@ -286,7 +288,7 @@ def main() -> None:
         logger.error(str(exc))
         sys.exit(1)
 
-    if not credenciais_gmail_configuradas():
+    if ENVIAR_ALERTA_EMAIL and not credenciais_gmail_configuradas():
         logger.warning(
             "Atenção: GMAIL_USER / GMAIL_APP_PASSWORD ainda não estão preenchidos no .env. "
             "Os anúncios serão avaliados e salvos no SQLite, mas o envio de e-mail falhará até configurar."
@@ -296,11 +298,12 @@ def main() -> None:
     logger.info("=" * 72)
     logger.info("🚀 MONITOR OLX + GEMINI INICIADO")
     logger.info(
-        "Configuração: Preço Mínimo = %s | Lucro Mínimo = %s | Modelo = %s | Fotos IA = %s | Telegram = %s",
+        "Configuração: Preço Mínimo = %s | Lucro Mínimo = %s | Modelo = %s | Fotos IA = %s | Email = %s | Telegram = %s",
         formatar_moeda(PRECO_MINIMO),
         formatar_moeda(LUCRO_MINIMO),
         GEMINI_MODEL,
         "ON" if ANALISAR_FOTOS_IA else "OFF",
+        "ON" if ENVIAR_ALERTA_EMAIL else "OFF",
         "ON" if credenciais_telegram_configuradas() else "OFF",
     )
     logger.info(

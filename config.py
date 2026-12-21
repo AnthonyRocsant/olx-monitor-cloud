@@ -47,9 +47,12 @@ TAXA_GARANTIA_OLX_PCT: float = 0.06   # R$ 60,00 a cada R$ 1.000,00 (6%)
 TAXA_GARANTIA_OLX_FIXA: float = 5.99  # Taxa fixa da Garantia OLX
 TAXA_MERCADO_LIVRE_PCT: float = 0.09  # 9% de comissão sobre o valor de revenda
 
-# Se True, só envia alerta por e-mail quando o anúncio aceitar OLX Pay / Entrega
+# Se True, só envia alerta quando o anúncio aceitar OLX Pay / Entrega
 # (ou quando for retirada local permitida: estado de SP ou região de Poços de Caldas / Alfenas)
 EXIGIR_OLX_PAY_PARA_ALERTA: bool = True
+
+# Canais de alerta ativos (False = desativa envio por e-mail e usa apenas Telegram)
+ENVIAR_ALERTA_EMAIL: bool = False
 
 
 def eh_retirada_permitida(localizacao: str, url: str = "") -> bool:
