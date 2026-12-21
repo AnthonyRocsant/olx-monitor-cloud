@@ -2,7 +2,8 @@ name: Monitor OLX + Gemini
 
 on:
   schedule:
-    - cron: '*/5 * * * *'
+    - cron: '13 * * * *'
+    - cron: '43 * * * *'
   workflow_dispatch:
     inputs:
       testar_abertura_anuncio:
@@ -24,7 +25,7 @@ concurrency:
 jobs:
   varredura:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 65
     env:
       TZ: America/Sao_Paulo
       PYTHONUNBUFFERED: '1'
@@ -81,7 +82,7 @@ jobs:
             python -c "import sys, config, scraper, main; config.MAX_ANUNCIOS_POR_BUSCA=2; scraper.MAX_ANUNCIOS_POR_BUSCA=2; config.MAX_DETALHES_POR_CICLO=2; main.MAX_DETALHES_POR_CICLO=2; sys.argv=['main.py','--once']; main.main()"
             python main.py --warmup
           else
-            python main.py --once
+            python main.py --max-minutes 50
           fi
 
       - name: Salvar histórico SQLite atualizado no cache

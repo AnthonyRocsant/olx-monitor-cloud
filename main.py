@@ -228,6 +228,12 @@ def parse_args() -> argparse.Namespace:
         help="Executa apenas 1 varredura completa e encerra.",
     )
     parser.add_argument(
+        "--max-minutes",
+        type=float,
+        default=0.0,
+        help="Se > 0, executa ciclos contínuos por até N minutos e encerra de forma limpa (ideal para nuvem).",
+    )
+    parser.add_argument(
         "--warmup",
         action="store_true",
         help="Apenas cadastra os anúncios atuais no SQLite sem chamar a API do Gemini.",
@@ -316,6 +322,8 @@ def main() -> None:
     logger.info("=" * 72)
 
     ciclo_num = 1
+    inicio_execucao = time.monotonic()
+    limite_segundos = (args.max_minutes * 60.0) if args.max_minutes and args.max_minutes > 0 else 0.0
     try:
         while True:
             logger.info("--- Iniciando Ciclo #%d ---", ciclo_num)
@@ -338,6 +346,16 @@ def main() -> None:
                 break
 
             espera = max(30, INTERVALO_SEGUNDOS + random.randint(-VARIACAO_SEGUNDOS, VARIACAO_SEGUNDOS))
+            if limite_segundos > 0:
+                decorrido = time.monotonic() - inicio_execucao
+                if decorrido + espera >= limite_segundos:
+                    logger.info(
+                        "⏱️ Janela de %.0f minutos concluída (%.1f min decorridos). Encerrando de forma limpa para salvar cache.",
+                        args.max_minutes,
+                        decorrido / 60.0,
+                    )
+                    break
+
             logger.info("Aguardando %d segundos até a próxima varredura (Ctrl+C para encerrar)...", espera)
             time.sleep(espera)
             ciclo_num += 1
