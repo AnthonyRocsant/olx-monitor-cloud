@@ -346,6 +346,8 @@ TABELA_PRECOS_REFERENCIA: dict[str, dict[str, str | float]] = {
         'Wii Balance Board original': "PREENCHER",
         'Jogo Wii Sports Resort': "PREENCHER",
         'Jogo Monster Hunter 4 Wii U/3DS': "PREENCHER",
+        'Jogo Hannah Montana Spotlight World Wii': "PREENCHER",
+        'Jogo Chibi-Robo!: Zip Lash': "PREENCHER",
         # [AUTO_ITENS_NOVOS]
     },
 }
