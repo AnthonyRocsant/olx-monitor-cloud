@@ -602,6 +602,7 @@ def _aguardar_dns(
 def coletar_anuncios_ineditos(
     urls_busca: list[str | dict[str, Any]],
     ja_processado_fn: Callable[[str, str], bool],
+    apenas_listagem: bool = False,
 ) -> list[AnuncioOLX]:
     """
     Percorre todas as URLs de busca da OLX rotacionando sessões do navegador,
@@ -764,13 +765,30 @@ def coletar_anuncios_ineditos(
                     time.sleep(random.uniform(2.0, 3.8))
 
             total_ineditos_fila = sum(len(g) for g in grupos_candidatos)
-            candidatos_para_abrir = _intercalar_por_busca(grupos_candidatos, MAX_DETALHES_POR_CICLO)
-            if total_ineditos_fila > len(candidatos_para_abrir):
-                logger.info(
-                    "   -> Fila com %d inéditos; abrindo %d neste ciclo (restante continua no próximo ciclo).",
-                    total_ineditos_fila,
-                    len(candidatos_para_abrir),
-                )
+            if apenas_listagem:
+                for grupo in grupos_candidatos:
+                    for item in grupo:
+                        anuncios_coletados.append(
+                            AnuncioOLX(
+                                ad_id=item["ad_id"],
+                                titulo=item["titulo"],
+                                preco=item["preco"],
+                                url=item["url"],
+                                localizacao=item["localizacao"],
+                                aceita_olx_pay=item["aceita_olx_pay"],
+                                fotos_urls=item["fotos_urls"],
+                                categoria=str(item.get("categoria") or "nintendo"),
+                            )
+                        )
+                candidatos_para_abrir = []
+            else:
+                candidatos_para_abrir = _intercalar_por_busca(grupos_candidatos, MAX_DETALHES_POR_CICLO)
+                if total_ineditos_fila > len(candidatos_para_abrir):
+                    logger.info(
+                        "   -> Fila com %d inéditos; abrindo %d neste ciclo (restante continua no próximo ciclo).",
+                        total_ineditos_fila,
+                        len(candidatos_para_abrir),
+                    )
 
             # Fecha o contexto das listagens e abre um novo contexto limpo só para os anúncios individuais
             if candidatos_para_abrir:

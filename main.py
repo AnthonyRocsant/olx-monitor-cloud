@@ -90,6 +90,7 @@ def executar_ciclo(
     anuncios_ineditos = coletar_anuncios_ineditos(
         urls_busca=OLX_SEARCH_URLS,
         ja_processado_fn=anuncio_ja_processado,
+        apenas_listagem=modo_warmup,
     )
 
     if not anuncios_ineditos:
@@ -108,7 +109,7 @@ def executar_ciclo(
                 resumo_analise="Registrado em modo warm-up inicial (sem análise de IA).",
                 localizacao=ad.localizacao,
                 categoria=ad.categoria,
-                edicao_limitada=analise.edicao_limitada,
+                edicao_limitada=False,
             )
         logger.info(
             "Aquecimento concluído: %d anúncios atuais gravados no histórico SQLite.",
@@ -143,7 +144,7 @@ def executar_ciclo(
                 resumo_analise=analise.resumo_analise,
                 localizacao=ad.localizacao,
                 categoria=ad.categoria,
-                edicao_limitada=analise.edicao_limitada,
+                edicao_limitada=False,
             )
 
             if analise.aprovado:
