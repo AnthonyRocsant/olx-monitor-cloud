@@ -91,14 +91,14 @@ jobs:
           path: historico_anuncios.db
           key: olx-sqlite-${{ github.run_id }}
 
-      - name: Salvar novos itens descobertos em config.py (se houver)
+      - name: Salvar novos itens descobertos na branch itens-novos (sem alterar HEAD da main)
         if: always()
         run: |
           if ! git diff --quiet -- config.py; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git checkout -B itens-novos
             git add config.py
-            git commit -m "chore: adiciona novos itens para precificar em config.py"
-            git pull --rebase origin main || true
-            git push origin HEAD:main || true
+            git commit -m "chore: atualiza sugestoes de novos itens em config.py"
+            git push --force origin itens-novos || true
           fi
