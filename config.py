@@ -352,6 +352,8 @@ TABELA_PRECOS_REFERENCIA: dict[str, dict[str, str | float]] = {
         'Jogo Hannah Montana Spotlight World Wii': "PREENCHER",
         'Jogo Chibi-Robo!: Zip Lash': "PREENCHER",
         'Nintendo DSi XL rosa': "PREENCHER",
+        'Jogo Sega Bass Fishing Wii': "PREENCHER",
+        'Super Mario 3D All-Stars Nintendo Switch': "PREENCHER",
         # [AUTO_ITENS_NOVOS]
     },
 }
