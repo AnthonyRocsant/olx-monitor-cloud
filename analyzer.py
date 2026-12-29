@@ -238,11 +238,18 @@ class GeminiAnalyzer:
         if not resultado.itens_identificados:
             return resultado
 
-        console_kws = ("console", "wii u", "nintendo wii", "wii completo", "3ds", "2ds", "ds lite", "dsi", "gamecube", "switch")
+        console_kws = (
+            "console", "wii u", "nintendo wii", "wii completo", "wii desbloqueado",
+            "wii branco", "wii preto", "wii vermelho", "wii azul", "wii mini", "wii rvl",
+            "3ds", "2ds", "ds lite", "dsi", "gamecube", "switch",
+        )
         nao_console_prefixos = (
             "capa", "case", "bolsa", "película", "pelicula", "grip", "suporte", "adaptador",
             "volante", "cabo", "fonte", "carregador", "hd", "pendrive", "pen drive",
-            "cartão", "cartao", "r4", "flashcard", "jogo", "cartucho", "disco", "mídia", "midia", "barra",
+            "cartão", "cartao", "r4", "flashcard", "jogo", "jogos", "cartucho", "disco",
+            "mídia", "midia", "barra", "controle", "wii remote", "wii motion", "nunchuck",
+            "gamepad", "balance board", "guitarra", "bateria", "amiibo", "microfone",
+            "tapete", "cinto", "acessório", "acessorio", "stylus", "caneta",
         )
         perifericos_nobres = (
             "wii remote", "wii motion", "motion plus", "nunchuck", "pro controller",
@@ -282,10 +289,11 @@ class GeminiAnalyzer:
                 except ValueError:
                     val_item = 0.0
 
-            eh_acessorio_ou_jogo = it_low.startswith(nao_console_prefixos) or any(
-                re.search(p, it_low) for p in termos_acessorio_zero
+            eh_prefixo_nao_console = it_low.startswith(nao_console_prefixos)
+            eh_console = (
+                (any(k in it_low for k in console_kws) or bool(re.match(r"^wii\b", it_low)))
+                and not eh_prefixo_nao_console
             )
-            eh_console = any(k in it_low for k in console_kws) and not eh_acessorio_ou_jogo
             eh_perif_nobre = any(k in it_low for k in perifericos_nobres) and not any(
                 k in it_low for k in ("capa", "case", "silicone", "paralelo", "genérico", "generico")
             )
@@ -294,7 +302,7 @@ class GeminiAnalyzer:
                 zerar_acessorio = any(re.search(p, it_low) for p in termos_acessorio_zero)
                 zerar_jogo = any(t in it_low for t in termos_jogo_zero)
                 if zerar_acessorio or zerar_jogo:
-                    tag = "R$ 0 - jogo loose/sem caixa" if zerar_jogo else "R$ 0 - sem valor separado"
+                    tag = "R$ 0"
                     delta_total += val_item
                     item_sem_preco = re.sub(
                         r"\(\s*r\$\s*[0-9]+(?:\.[0-9]{3})*(?:,[0-9]{1,2}|\.[0-9]{1,2})?\s*\)",
@@ -311,12 +319,10 @@ class GeminiAnalyzer:
             itens_novos.append(item)
 
         if delta_total > 0:
+            logger.info("   🧹 Filtro R$0 ajustou: %s", "; ".join(motivos))
             resultado.itens_identificados = itens_novos
             resultado.valor_revenda_estimado = max(
                 0.0, round(resultado.valor_revenda_estimado - delta_total, 2)
-            )
-            resultado.resumo_analise = (
-                f"[FILTRO ITENS R$0] Zerado ({'; '.join(motivos)}). " + resultado.resumo_analise
             )
             sem_taxa = (not anuncio.aceita_olx_pay) and eh_retirada_permitida(
                 anuncio.localizacao, anuncio.url
